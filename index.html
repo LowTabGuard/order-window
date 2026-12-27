@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Заказ — Макдак</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      margin: 0;
+      padding: 0 0 24px 0;
+      background: var(--tg-theme-secondary-bg-color, #f4f4f5);
+      color: var(--tg-theme-text-color, #111111);
+    }
+    .header {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      background: var(--tg-theme-bg-color, #ffffff);
+      padding: 12px 16px;
+      border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+    .brand { font-weight: 700; font-size: 16px; }
+    .budget { font-weight: 700; font-size: 14px; text-align: right; }
+    .budget.over { color: #d93025; }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+      padding: 12px;
+    }
+    .card {
+      background: var(--tg-theme-bg-color, #ffffff);
+      border-radius: 14px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.06);
+    }
+    .emoji { font-size: 38px; text-align: center; margin: 6px 0; }
+    .title { font-weight: 600; font-size: 14px; margin-bottom: 4px; }
+    .price {
+      font-size: 13px;
+      color: var(--tg-theme-hint-color, #666666);
+      margin-bottom: 10px;
+    }
+    .controls {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    button {
+      border: none;
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-weight: 600;
+      cursor: pointer;
+      background: var(--tg-theme-button-color, #ffbc0d);
+      color: var(--tg-theme-button-text-color, #111111);
+    }
+    button.sec {
+      background: rgba(128, 128, 128, 0.18);
+      color: var(--tg-theme-text-color, #111111);
+    }
+    .qty { font-weight: 700; min-width: 18px; text-align: center; }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <div class="brand">🍔 Мак-заказ</div>
+    <div id="budget" class="budget"></div>
+  </div>
+
+  <div id="menu" class="grid"></div>
+
+  <script>
+    const tg = window.Telegram.WebApp;
+    tg.ready();
+    tg.expand();
+
+    const params = new URLSearchParams(window.location.search);
+    const parsedBudget = Number(params.get("budget"));
+    const BUDGET_LIMIT = Number.isFinite(parsedBudget) && parsedBudget >= 0 ? parsedBudget : 150;
+    const CURRENCY = params.get("currency") || "лей";
+
+    const MENU = [
+      { id: "bigmac", name: "Биг Мак", price: 65, icon: "🍔" },
+      { id: "cheeseburger", name: "Чизбургер", price: 30, icon: "🧀" },
+      { id: "fries", name: "Картошка фри", price: 35, icon: "🍟" },
+      { id: "nuggets", name: "Наггетсы 6 шт", price: 50, icon: "🍗" },
+      { id: "cola", name: "Кола 0.4", price: 25, icon: "🥤" },
+      { id: "mcflurry", name: "Макфлурри", price: 45, icon: "🍦" },
+    ];
+
+    const cart = {};
+
+    function getTotal() {
+      return MENU.reduce((sum, item) => sum + (cart[item.id] || 0) * item.price, 0);
+    }
+
+    function updateUI() {
+      const total = getTotal();
+      const left = BUDGET_LIMIT - total;
+      const budgetEl = document.getElementById("budget");
+
+      if (left >= 0) {
+        budgetEl.textContent = `Осталось: ${left} ${CURRENCY}`;
+        budgetEl.classList.remove("over");
+      } else {
+        budgetEl.textContent = `Перебор: ${Math.abs(left)} ${CURRENCY}`;
+        budgetEl.classList.add("over");
+      }
+
+      for (const item of MENU) {
+        const qtyEl = document.getElementById(`qty-${item.id}`);
+        if (qtyEl) qtyEl.textContent = String(cart[item.id] || 0);
+      }
+
+      const mainBtn = tg.MainButton;
+      if (total > 0 && left >= 0) {
+        mainBtn.setText(`Заказать • ${total} ${CURRENCY}`);
+        mainBtn.show();
+        mainBtn.enable();
+      } else if (left < 0) {
+        mainBtn.setText(`Уберите лишнее (${total}/${BUDGET_LIMIT})`);
+        mainBtn.show();
+        mainBtn.disable();
+      } else {
+        mainBtn.hide();
+      }
+    }
+
+    function changeQty(id, delta) {
+      const next = (cart[id] || 0) + delta;
+      if (next <= 0) delete cart[id];
+      else cart[id] = next;
+      updateUI();
+    }
+
+    const menuEl = document.getElementById("menu");
+    for (const item of MENU) {
+      const card = document.createElement("div");
+      card.className = "card";
+
+      const top = document.createElement("div");
+      const emoji = document.createElement("div");
+      emoji.className = "emoji";
+      emoji.textContent = item.icon;
+      const title = document.createElement("div");
+      title.className = "title";
+      title.textContent = item.name;
+      const price = document.createElement("div");
+      price.className = "price";
+      price.textContent = `${item.price} ${CURRENCY}`;
+      top.append(emoji, title, price);
+
+      const controls = document.createElement("div");
+      controls.className = "controls";
+      const minus = document.createElement("button");
+      minus.className = "sec";
+      minus.textContent = "−";
+      minus.addEventListener("click", () => changeQty(item.id, -1));
+
+      const qty = document.createElement("span");
+      qty.className = "qty";
+      qty.id = `qty-${item.id}`;
+      qty.textContent = "0";
+
+      const plus = document.createElement("button");
+      plus.textContent = "+";
+      plus.addEventListener("click", () => changeQty(item.id, 1));
+
+      controls.append(minus, qty, plus);
+      card.append(top, controls);
+      menuEl.appendChild(card);
+    }
+
+    tg.MainButton.onClick(() => {
+      const total = getTotal();
+      if (total <= 0 || total > BUDGET_LIMIT) return;
+
+      const items = MENU
+        .filter((item) => (cart[item.id] || 0) > 0)
+        .map((item) => ({ id: item.id, qty: cart[item.id] }));
+
+      tg.sendData(JSON.stringify({ items }));
+      tg.close();
+    });
+
+    updateUI();
+  </script>
+</body>
+</html>
