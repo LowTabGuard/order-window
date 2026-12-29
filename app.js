@@ -7,6 +7,17 @@ const parsedBudget = Number(params.get("budget"));
 const BUDGET_LIMIT = Number.isFinite(parsedBudget) && parsedBudget >= 0 ? parsedBudget : 150;
 const CURRENCY = params.get("currency") || "лей";
 
+let lastOrderItems = [];
+try {
+  const rawLast = params.get("last");
+  if (rawLast) {
+    const decoded = JSON.parse(decodeURIComponent(rawLast));
+    if (Array.isArray(decoded)) lastOrderItems = decoded;
+  }
+} catch {
+  lastOrderItems = [];
+}
+
 const CATEGORIES = [
   { id: "all", label: "Всё меню" },
   { id: "burgers", label: "Бургеры" },
@@ -15,23 +26,81 @@ const CATEGORIES = [
 ];
 
 const MENU = [
-  { id: "bigmac", name: "Биг Мак", price: 65, icon: "🍔", category: "burgers" },
-  { id: "cheeseburger", name: "Чизбургер", price: 30, icon: "🧀", category: "burgers" },
-  { id: "fries", name: "Картошка фри", price: 35, icon: "🍟", category: "sides" },
-  { id: "nuggets", name: "Наггетсы 6 шт", price: 50, icon: "🍗", category: "sides" },
-  { id: "cola", name: "Кола 0.4", price: 25, icon: "🥤", category: "drinks" },
-  { id: "mcflurry", name: "Макфлурри", price: 45, icon: "🍦", category: "drinks" },
+  { id: "bigmac", name: "Биг Мак", price: 65, kcal: 503, icon: "🍔", category: "burgers", badge: "Хит" },
+  { id: "cheeseburger", name: "Чизбургер", price: 30, kcal: 300, icon: "🧀", category: "burgers", badge: "" },
+  { id: "fries", name: "Картошка фри", price: 35, kcal: 340, icon: "🍟", category: "sides", badge: "Топ" },
+  { id: "nuggets", name: "Наггетсы 6 шт", price: 50, kcal: 254, icon: "🍗", category: "sides", badge: "" },
+  { id: "cola", name: "Кола 0.4", price: 25, kcal: 168, icon: "🥤", category: "drinks", badge: "" },
+  { id: "mcflurry", name: "Макфлурри", price: 45, kcal: 334, icon: "🍦", category: "drinks", badge: "Новинка" },
 ];
 
 const cart = {};
 let activeCategory = "all";
 
+function haptic(type = "selection") {
+  try {
+    if (type === "impact") tg.HapticFeedback?.impactOccurred("light");
+    else if (type === "warn") tg.HapticFeedback?.notificationOccurred("warning");
+    else tg.HapticFeedback?.selectionChanged();
+  } catch {
+    // Игнорируем вне клиента Telegram
+  }
+}
+
 function getTotal() {
   return MENU.reduce((sum, item) => sum + (cart[item.id] || 0) * item.price, 0);
 }
 
+function getKcal() {
+  return MENU.reduce((sum, item) => sum + (cart[item.id] || 0) * item.kcal, 0);
+}
+
 function getCount() {
   return MENU.reduce((sum, item) => sum + (cart[item.id] || 0), 0);
+}
+
+function renderChips() {
+  const row = document.getElementById("chipsRow");
+  row.innerHTML = "";
+  for (const cat of CATEGORIES) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = `chip${cat.id === activeCategory ? " active" : ""}`;
+    btn.textContent = cat.label;
+    btn.addEventListener("click", () => {
+      activeCategory = cat.id;
+      haptic("selection");
+      renderChips();
+      renderCategories();
+      renderMenu();
+      updateUI();
+    });
+    row.appendChild(btn);
+  }
+}
+
+function renderCategories() {
+  const catList = document.getElementById("catList");
+  catList.innerHTML = "";
+  for (const cat of CATEGORIES) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = `cat-btn${cat.id === activeCategory ? " active" : ""}`;
+    const count = cat.id === "all"
+      ? MENU.length
+      : MENU.filter((i) => i.category === cat.id).length;
+    btn.innerHTML = `<span>${cat.label}</span><span>${count}</span>`;
+    btn.addEventListener("click", () => {
+      activeCategory = cat.id;
+      haptic("selection");
+      renderChips();
+      renderCategories();
+      renderMenu();
+      updateUI();
+      closeSheet();
+    });
+    catList.appendChild(btn);
+  }
 }
 
 function renderMenu() {
@@ -43,38 +112,50 @@ function renderMenu() {
     : MENU.filter((item) => item.category === activeCategory);
 
   for (const item of items) {
-    const card = document.createElement("div");
-    card.className = "card";
+    const qtyVal = cart[item.id] || 0;
+    const card = document.createElement("article");
+    card.className = `card${qtyVal > 0 ? " in-cart" : ""}`;
+    card.id = `card-${item.id}`;
+
+    if (item.badge) {
+      const badge = document.createElement("span");
+      badge.className = "badge";
+      badge.textContent = item.badge;
+      card.appendChild(badge);
+    }
 
     const top = document.createElement("div");
     const emoji = document.createElement("div");
     emoji.className = "emoji";
     emoji.textContent = item.icon;
+
     const title = document.createElement("div");
     title.className = "title";
     title.textContent = item.name;
-    const price = document.createElement("div");
-    price.className = "price";
-    price.textContent = `${item.price} ${CURRENCY}`;
-    top.append(emoji, title, price);
+
+    const meta = document.createElement("div");
+    meta.className = "meta";
+    meta.innerHTML = `<span class="price">${item.price} ${CURRENCY}</span> · ${item.kcal} ккал`;
+
+    top.append(emoji, title, meta);
 
     const controls = document.createElement("div");
     controls.className = "controls";
 
     const minus = document.createElement("button");
-    minus.className = "ctrl sec";
     minus.type = "button";
+    minus.className = "ctrl sec";
     minus.textContent = "−";
     minus.addEventListener("click", () => changeQty(item.id, -1));
 
     const qty = document.createElement("span");
     qty.className = "qty";
     qty.id = `qty-${item.id}`;
-    qty.textContent = String(cart[item.id] || 0);
+    qty.textContent = String(qtyVal);
 
     const plus = document.createElement("button");
-    plus.className = "ctrl";
     plus.type = "button";
+    plus.className = "ctrl";
     plus.textContent = "+";
     plus.addEventListener("click", () => changeQty(item.id, 1));
 
@@ -84,99 +165,179 @@ function renderMenu() {
   }
 }
 
-function renderCategories() {
-  const catList = document.getElementById("catList");
-  catList.innerHTML = "";
-
-  for (const cat of CATEGORIES) {
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.className = `cat-btn${cat.id === activeCategory ? " active" : ""}`;
-    const count = cat.id === "all"
-      ? MENU.length
-      : MENU.filter((i) => i.category === cat.id).length;
-
-    btn.innerHTML = `<span>${cat.label}</span><span>${count}</span>`;
-    btn.addEventListener("click", () => {
-      activeCategory = cat.id;
-      renderCategories();
-      renderMenu();
-      updateUI();
-      closeSheet();
-    });
-    catList.appendChild(btn);
-  }
-}
-
 function updateUI() {
   const total = getTotal();
+  const kcal = getKcal();
   const count = getCount();
   const left = BUDGET_LIMIT - total;
-  const budgetEl = document.getElementById("budget");
 
+  const budgetLabel = document.getElementById("budgetLabel");
+  const meterFill = document.getElementById("meterFill");
+  const ratio = BUDGET_LIMIT > 0 ? Math.min(100, (total / BUDGET_LIMIT) * 100) : 100;
+
+  meterFill.style.width = `${ratio}%`;
   if (left >= 0) {
-    budgetEl.textContent = `Осталось: ${left} ${CURRENCY}`;
-    budgetEl.classList.remove("over");
+    budgetLabel.textContent = `Осталось: ${left} из ${BUDGET_LIMIT} ${CURRENCY}`;
+    budgetLabel.classList.remove("over");
+    meterFill.classList.remove("over");
   } else {
-    budgetEl.textContent = `Перебор: ${Math.abs(left)} ${CURRENCY}`;
-    budgetEl.classList.add("over");
+    budgetLabel.textContent = `Перебор: ${Math.abs(left)} ${CURRENCY}`;
+    budgetLabel.classList.add("over");
+    meterFill.classList.add("over");
+    haptic("warn");
   }
+
+  document.getElementById("kcalLabel").textContent = `${kcal} ккал`;
 
   for (const item of MENU) {
+    const qtyVal = cart[item.id] || 0;
     const qtyEl = document.getElementById(`qty-${item.id}`);
-    if (qtyEl) qtyEl.textContent = String(cart[item.id] || 0);
+    const cardEl = document.getElementById(`card-${item.id}`);
+    if (qtyEl) qtyEl.textContent = String(qtyVal);
+    if (cardEl) cardEl.classList.toggle("in-cart", qtyVal > 0);
   }
 
-  document.getElementById("sheetCount").textContent = `${count} шт.`;
-  document.getElementById("sheetTotal").textContent = `${total} / ${BUDGET_LIMIT} ${CURRENCY}`;
+  const cartCount = document.getElementById("cartCount");
+  const cartSub = document.getElementById("cartSub");
+  const checkoutBtn = document.getElementById("openCheckoutBtn");
 
-  const mainBtn = tg.MainButton;
-  if (total > 0 && left >= 0) {
-    mainBtn.setText(`Заказать • ${total} ${CURRENCY}`);
-    mainBtn.show();
-    mainBtn.enable();
+  if (count === 0) {
+    cartCount.textContent = "Корзина пуста";
+    cartSub.textContent = `Лимит: ${BUDGET_LIMIT} ${CURRENCY}`;
+    checkoutBtn.disabled = true;
+    checkoutBtn.textContent = "Чек";
   } else if (left < 0) {
-    mainBtn.setText(`Уберите лишнее (${total}/${BUDGET_LIMIT})`);
-    mainBtn.show();
-    mainBtn.disable();
+    cartCount.textContent = `${count} шт. · ${total} ${CURRENCY}`;
+    cartSub.textContent = `Убери лишнее на ${Math.abs(left)} ${CURRENCY}`;
+    checkoutBtn.disabled = true;
+    checkoutBtn.textContent = "Перебор";
   } else {
-    mainBtn.hide();
+    cartCount.textContent = `${count} шт. · ${total} ${CURRENCY}`;
+    cartSub.textContent = `${kcal} ккал · готово к заказу`;
+    checkoutBtn.disabled = false;
+    checkoutBtn.textContent = "Чек →";
   }
+
+  tg.MainButton.hide();
 }
 
 function changeQty(id, delta) {
   const next = (cart[id] || 0) + delta;
   if (next <= 0) delete cart[id];
   else cart[id] = next;
+  haptic("impact");
   updateUI();
 }
 
+// Smart preset: жадный подбор самых выгодных позиций под бюджет
+document.getElementById("presetSmartBtn").addEventListener("click", () => {
+  for (const k of Object.keys(cart)) delete cart[k];
+  let remaining = BUDGET_LIMIT;
+  const sorted = [...MENU].sort((a, b) => b.price - a.price);
+  for (const item of sorted) {
+    while (remaining >= item.price) {
+      cart[item.id] = (cart[item.id] || 0) + 1;
+      remaining -= item.price;
+    }
+  }
+  haptic("impact");
+  updateUI();
+  closeSheet();
+});
+
+// Sheet
 const sheet = document.getElementById("sheet");
-const backdrop = document.getElementById("sheetBackdrop");
+const sheetBackdrop = document.getElementById("sheetBackdrop");
 
 function openSheet() {
   sheet.style.transform = "";
   sheet.classList.add("open");
-  backdrop.classList.add("open");
-  backdrop.setAttribute("aria-hidden", "false");
+  sheetBackdrop.classList.add("open");
 }
 
 function closeSheet() {
   sheet.style.transform = "";
   sheet.classList.remove("open");
-  backdrop.classList.remove("open");
-  backdrop.setAttribute("aria-hidden", "true");
+  sheetBackdrop.classList.remove("open");
 }
 
 document.getElementById("openSheetBtn").addEventListener("click", openSheet);
-backdrop.addEventListener("click", closeSheet);
+sheetBackdrop.addEventListener("click", closeSheet);
 
 document.getElementById("clearCartBtn").addEventListener("click", () => {
-  for (const key of Object.keys(cart)) delete cart[key];
+  for (const k of Object.keys(cart)) delete cart[k];
+  haptic("selection");
   updateUI();
   closeSheet();
 });
 
+// Checkout modal
+const modal = document.getElementById("checkoutModal");
+const modalBackdrop = document.getElementById("modalBackdrop");
+
+function openCheckout() {
+  const total = getTotal();
+  const kcal = getKcal();
+  if (total <= 0 || total > BUDGET_LIMIT) return;
+
+  const list = document.getElementById("receiptList");
+  list.innerHTML = "";
+  for (const item of MENU) {
+    const qty = cart[item.id] || 0;
+    if (!qty) continue;
+    const row = document.createElement("div");
+    row.className = "receipt-item";
+    row.innerHTML = `<span>${item.icon} ${item.name} × ${qty}</span><strong>${qty * item.price} ${CURRENCY}</strong>`;
+    list.appendChild(row);
+  }
+
+  document.getElementById("modalKcal").textContent = `${kcal} ккал`;
+  document.getElementById("modalTotal").textContent = `${total} ${CURRENCY}`;
+  document.getElementById("modalLeft").textContent = `${BUDGET_LIMIT - total} ${CURRENCY}`;
+
+  modal.classList.add("open");
+  modalBackdrop.classList.add("open");
+}
+
+function closeCheckout() {
+  modal.classList.remove("open");
+  modalBackdrop.classList.remove("open");
+}
+
+document.getElementById("openCheckoutBtn").addEventListener("click", openCheckout);
+document.getElementById("closeModalBtn").addEventListener("click", closeCheckout);
+modalBackdrop.addEventListener("click", closeCheckout);
+
+document.getElementById("confirmOrderBtn").addEventListener("click", () => {
+  const total = getTotal();
+  if (total <= 0 || total > BUDGET_LIMIT) return;
+
+  const items = MENU
+    .filter((item) => (cart[item.id] || 0) > 0)
+    .map((item) => ({ id: item.id, qty: cart[item.id] }));
+
+  haptic("impact");
+  tg.sendData(JSON.stringify({ items }));
+  tg.close();
+});
+
+// Repeat last order button
+const repeatBtn = document.getElementById("repeatBtn");
+if (lastOrderItems.length > 0) {
+  repeatBtn.hidden = false;
+  repeatBtn.addEventListener("click", () => {
+    for (const k of Object.keys(cart)) delete cart[k];
+    for (const entry of lastOrderItems) {
+      if (entry?.id && entry?.qty > 0 && MENU.some((m) => m.id === entry.id)) {
+        cart[entry.id] = Number(entry.qty);
+      }
+    }
+    haptic("impact");
+    updateUI();
+  });
+}
+
+// Swipe down to close sheet
 let dragStartY = null;
 let dragDeltaY = 0;
 
@@ -190,35 +351,19 @@ sheet.addEventListener("touchstart", (e) => {
 sheet.addEventListener("touchmove", (e) => {
   if (dragStartY === null) return;
   dragDeltaY = Math.max(0, e.touches[0].clientY - dragStartY);
-  if (dragDeltaY > 0) {
-    sheet.style.transform = `translateY(${dragDeltaY}px)`;
-  }
+  if (dragDeltaY > 0) sheet.style.transform = `translateY(${dragDeltaY}px)`;
 }, { passive: true });
 
 sheet.addEventListener("touchend", () => {
   if (dragStartY === null) return;
   sheet.style.transition = "";
-  if (dragDeltaY > 90) {
-    closeSheet();
-  } else {
-    sheet.style.transform = "";
-  }
+  if (dragDeltaY > 90) closeSheet();
+  else sheet.style.transform = "";
   dragStartY = null;
   dragDeltaY = 0;
 });
 
-tg.MainButton.onClick(() => {
-  const total = getTotal();
-  if (total <= 0 || total > BUDGET_LIMIT) return;
-
-  const items = MENU
-    .filter((item) => (cart[item.id] || 0) > 0)
-    .map((item) => ({ id: item.id, qty: cart[item.id] }));
-
-  tg.sendData(JSON.stringify({ items }));
-  tg.close();
-});
-
+renderChips();
 renderCategories();
 renderMenu();
 updateUI();
