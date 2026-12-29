@@ -5,25 +5,29 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Мак-заказ</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
-  <link rel="stylesheet" href="./styles.css?v=4" />
+  <link rel="stylesheet" href="./styles.css?v=5" />
 </head>
 <body>
   <header class="topbar">
     <div class="topbar-row">
-      <button id="openSheetBtn" class="pill-btn" type="button">☰ Меню</button>
       <div class="brand-wrap">
         <span class="brand-dot">M</span>
-        <span class="brand-title">Мак-заказ</span>
+        <div class="brand-text">
+          <span class="brand-title">Мак-заказ</span>
+          <span id="balancePill" class="balance-pill">120 лей</span>
+        </div>
       </div>
+
       <div class="topbar-actions">
-        <button id="repeatBtn" class="pill-btn ghost" type="button" hidden>↻ Повтор</button>
-        <button id="openTopupBtn" class="pill-btn accent" type="button">+ Счёт</button>
+        <button id="openSheetBtn" class="icon-pill" type="button" title="Категории">☰</button>
+        <button id="repeatBtn" class="icon-pill ghost" type="button" hidden>↻</button>
+        <button id="openTopupBtn" class="icon-pill accent" type="button">+ Счёт</button>
       </div>
     </div>
 
     <div class="meter-card">
       <div class="meter-top">
-        <span id="budgetLabel" class="meter-label">Лимит</span>
+        <span id="budgetLabel" class="meter-label">Осталось: 120 лей</span>
         <span id="kcalLabel" class="meter-kcal">0 ккал</span>
       </div>
       <div class="meter-track">
@@ -36,14 +40,16 @@
 
   <main id="menu" class="grid"></main>
 
-  <div class="cart-bar">
-    <div class="cart-meta">
-      <div id="cartCount" class="cart-count">Корзина пуста</div>
-      <div id="cartSub" class="cart-sub">Собери набор в пределах лимита</div>
+  <div class="cart-dock">
+    <div class="cart-bar">
+      <div class="cart-meta">
+        <div id="cartCount" class="cart-count">Корзина пуста</div>
+        <div id="cartSub" class="cart-sub">Выбери позиции в пределах лимита</div>
+      </div>
+      <button id="openCheckoutBtn" class="checkout-btn" type="button" disabled>
+        Чек
+      </button>
     </div>
-    <button id="openCheckoutBtn" class="checkout-btn" type="button" disabled>
-      Чек
-    </button>
   </div>
 
   <div id="sheetBackdrop" class="backdrop" aria-hidden="true"></div>
@@ -52,7 +58,7 @@
     <h2 class="sheet-title">Категории</h2>
     <div id="catList" class="cat-list"></div>
 
-    <h3 class="sheet-subtitle">Быстрый набор (автоподбор)</h3>
+    <h3 class="sheet-subtitle">Быстрый набор</h3>
     <div class="preset-row">
       <button id="presetSmartBtn" class="preset-btn" type="button">✨ Максимум вкуса</button>
       <button id="clearCartBtn" class="preset-btn danger" type="button">Очистить</button>
@@ -62,7 +68,7 @@
   <div id="modalBackdrop" class="backdrop" aria-hidden="true"></div>
   <section id="checkoutModal" class="modal" role="dialog" aria-modal="true" aria-label="Подтверждение заказа">
     <div class="modal-head">
-      <h2>Твой заказ</h2>
+      <h2>Твой чек</h2>
       <button id="closeModalBtn" class="icon-close" type="button" aria-label="Закрыть">✕</button>
     </div>
     <div id="receiptList" class="receipt-list"></div>
@@ -80,7 +86,7 @@
         <strong id="modalLeft">0</strong>
       </div>
     </div>
-    <button id="confirmOrderBtn" class="confirm-btn" type="button">Подтвердить и отправить в бот</button>
+    <button id="confirmOrderBtn" class="confirm-btn" type="button">Отправить заказ в бот</button>
   </section>
 
   <div id="topupBackdrop" class="backdrop" aria-hidden="true"></div>
@@ -89,7 +95,7 @@
       <h2>Пополнить счёт</h2>
       <button id="closeTopupBtn" class="icon-close" type="button" aria-label="Закрыть">✕</button>
     </div>
-    <p id="topupHint" class="topup-hint">Тестовое пополнение без реальной оплаты — сразу увеличит лимит заказа.</p>
+    <p id="topupHint" class="topup-hint">Тестовое пополнение без реальной оплаты — сразу увеличит лимит.</p>
     <div class="topup-presets">
       <button class="topup-chip" type="button" data-amount="50">+50</button>
       <button class="topup-chip" type="button" data-amount="100">+100</button>
@@ -100,6 +106,6 @@
     <button id="confirmTopupBtn" class="confirm-btn topup-submit" type="button">Начислить на счёт</button>
   </section>
 
-  <script src="./app.js?v=4"></script>
+  <script src="./app.js?v=5"></script>
 </body>
 </html>

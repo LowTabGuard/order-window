@@ -19,10 +19,10 @@ try {
 }
 
 const CATEGORIES = [
-  { id: "all", label: "Всё меню" },
+  { id: "all", label: "Всё" },
   { id: "burgers", label: "Бургеры" },
-  { id: "sides", label: "Гарниры и снеки" },
-  { id: "drinks", label: "Напитки и десерты" },
+  { id: "sides", label: "Снеки" },
+  { id: "drinks", label: "Напитки" },
 ];
 
 const MENU = [
@@ -103,6 +103,39 @@ function renderCategories() {
   }
 }
 
+function renderCardAction(item, qtyVal) {
+  if (qtyVal <= 0) {
+    const addBtn = document.createElement("button");
+    addBtn.type = "button";
+    addBtn.className = "add-btn";
+    addBtn.textContent = "+ Добавить";
+    addBtn.addEventListener("click", () => changeQty(item.id, 1));
+    return addBtn;
+  }
+
+  const stepper = document.createElement("div");
+  stepper.className = "stepper";
+
+  const minus = document.createElement("button");
+  minus.type = "button";
+  minus.className = "ctrl sec";
+  minus.textContent = "−";
+  minus.addEventListener("click", () => changeQty(item.id, -1));
+
+  const qty = document.createElement("span");
+  qty.className = "qty";
+  qty.textContent = String(qtyVal);
+
+  const plus = document.createElement("button");
+  plus.type = "button";
+  plus.className = "ctrl";
+  plus.textContent = "+";
+  plus.addEventListener("click", () => changeQty(item.id, 1));
+
+  stepper.append(minus, qty, plus);
+  return stepper;
+}
+
 function renderMenu() {
   const menuEl = document.getElementById("menu");
   menuEl.innerHTML = "";
@@ -124,43 +157,26 @@ function renderMenu() {
       card.appendChild(badge);
     }
 
-    const top = document.createElement("div");
+    const stage = document.createElement("div");
+    stage.className = "emoji-stage";
     const emoji = document.createElement("div");
     emoji.className = "emoji";
     emoji.textContent = item.icon;
+    stage.appendChild(emoji);
 
     const title = document.createElement("div");
     title.className = "title";
     title.textContent = item.name;
 
-    const meta = document.createElement("div");
-    meta.className = "meta";
-    meta.innerHTML = `<span class="price">${item.price} ${CURRENCY}</span> · ${item.kcal} ккал`;
+    const metaRow = document.createElement("div");
+    metaRow.className = "meta-row";
+    metaRow.innerHTML = `<span class="price">${item.price} ${CURRENCY}</span><span class="kcal">${item.kcal} ккал</span>`;
 
-    top.append(emoji, title, meta);
+    const actionWrap = document.createElement("div");
+    actionWrap.id = `action-${item.id}`;
+    actionWrap.appendChild(renderCardAction(item, qtyVal));
 
-    const controls = document.createElement("div");
-    controls.className = "controls";
-
-    const minus = document.createElement("button");
-    minus.type = "button";
-    minus.className = "ctrl sec";
-    minus.textContent = "−";
-    minus.addEventListener("click", () => changeQty(item.id, -1));
-
-    const qty = document.createElement("span");
-    qty.className = "qty";
-    qty.id = `qty-${item.id}`;
-    qty.textContent = String(qtyVal);
-
-    const plus = document.createElement("button");
-    plus.type = "button";
-    plus.className = "ctrl";
-    plus.textContent = "+";
-    plus.addEventListener("click", () => changeQty(item.id, 1));
-
-    controls.append(minus, qty, plus);
-    card.append(top, controls);
+    card.append(stage, title, metaRow, actionWrap);
     menuEl.appendChild(card);
   }
 }
@@ -171,13 +187,15 @@ function updateUI() {
   const count = getCount();
   const left = BUDGET_LIMIT - total;
 
+  document.getElementById("balancePill").textContent = `${BUDGET_LIMIT} ${CURRENCY}`;
+
   const budgetLabel = document.getElementById("budgetLabel");
   const meterFill = document.getElementById("meterFill");
   const ratio = BUDGET_LIMIT > 0 ? Math.min(100, (total / BUDGET_LIMIT) * 100) : 100;
 
   meterFill.style.width = `${ratio}%`;
   if (left >= 0) {
-    budgetLabel.textContent = `Осталось: ${left} из ${BUDGET_LIMIT} ${CURRENCY}`;
+    budgetLabel.textContent = `Осталось: ${left} ${CURRENCY}`;
     budgetLabel.classList.remove("over");
     meterFill.classList.remove("over");
   } else {
@@ -191,10 +209,13 @@ function updateUI() {
 
   for (const item of MENU) {
     const qtyVal = cart[item.id] || 0;
-    const qtyEl = document.getElementById(`qty-${item.id}`);
     const cardEl = document.getElementById(`card-${item.id}`);
-    if (qtyEl) qtyEl.textContent = String(qtyVal);
+    const actionWrap = document.getElementById(`action-${item.id}`);
     if (cardEl) cardEl.classList.toggle("in-cart", qtyVal > 0);
+    if (actionWrap) {
+      actionWrap.innerHTML = "";
+      actionWrap.appendChild(renderCardAction(item, qtyVal));
+    }
   }
 
   const cartCount = document.getElementById("cartCount");
@@ -213,7 +234,7 @@ function updateUI() {
     checkoutBtn.textContent = "Перебор";
   } else {
     cartCount.textContent = `${count} шт. · ${total} ${CURRENCY}`;
-    cartSub.textContent = `${kcal} ккал · готово к заказу`;
+    cartSub.textContent = `${kcal} ккал · готово`;
     checkoutBtn.disabled = false;
     checkoutBtn.textContent = "Чек →";
   }
@@ -314,9 +335,9 @@ function sendPayloadToBot(payloadObj, hintEl) {
     tg.sendData(JSON.stringify(payloadObj));
     tg.close();
     return true;
-  } catch (err) {
+  } catch {
     if (hintEl) {
-      hintEl.textContent = "Не удалось отправить в бот. Открой меню кнопкой внизу чата (не через Menu).";
+      hintEl.textContent = "Открой меню кнопкой внизу чата (не через Menu).";
     }
     return false;
   }
@@ -340,7 +361,7 @@ const topupInput = document.getElementById("topupInput");
 const topupHint = document.getElementById("topupHint");
 
 function openTopup() {
-  topupHint.textContent = "Тестовое пополнение без реальной оплаты — сразу увеличит лимит заказа.";
+  topupHint.textContent = "Тестовое пополнение без реальной оплаты — сразу увеличит лимит.";
   topupModal.classList.add("open");
   topupBackdrop.classList.add("open");
 }
@@ -372,7 +393,7 @@ document.getElementById("confirmTopupBtn").addEventListener("click", () => {
   haptic("impact");
   const ok = sendPayloadToBot({ action: "topup", amount }, topupHint);
   if (!ok) {
-    topupHint.textContent = `Окно открыто не с клавиатуры бота — в чате напиши /topup ${amount} или нажми кнопку +100 лей.`;
+    topupHint.textContent = `Окно открыто не с клавиатуры бота — напиши /topup ${amount}.`;
   }
 });
 
