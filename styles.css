@@ -57,15 +57,21 @@ body {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: 6px;
+}
+
+.topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
 }
 
 .brand-wrap {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   font-weight: 800;
-  font-size: 15px;
+  font-size: 14px;
   white-space: nowrap;
 }
 
@@ -86,7 +92,7 @@ body {
   background: var(--surface-2);
   color: var(--text);
   border-radius: 999px;
-  padding: 6px 11px;
+  padding: 6px 10px;
   font-size: 12px;
   font-weight: 700;
   cursor: pointer;
@@ -97,6 +103,12 @@ body {
   background: rgba(255, 188, 13, 0.2);
   border-color: rgba(255, 188, 13, 0.55);
   color: var(--mcd-yellow);
+}
+
+.pill-btn.accent {
+  background: var(--mcd-yellow);
+  border-color: transparent;
+  color: #141414;
 }
 
 .meter-card {
@@ -517,4 +529,52 @@ body {
   cursor: pointer;
   background: var(--mcd-red);
   color: #ffffff;
+}
+
+.topup-hint {
+  margin: 0 0 10px 0;
+  font-size: 12px;
+  color: var(--hint);
+}
+
+.topup-presets {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.topup-chip {
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+  color: var(--text);
+  border-radius: 10px;
+  padding: 10px;
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.topup-label {
+  display: block;
+  font-size: 12px;
+  color: var(--hint);
+  margin-bottom: 6px;
+}
+
+.topup-input {
+  width: 100%;
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+  color: var(--text);
+  border-radius: 11px;
+  padding: 10px 12px;
+  font-size: 15px;
+  font-weight: 700;
+  margin-bottom: 12px;
+}
+
+.topup-submit {
+  background: var(--mcd-yellow);
+  color: #141414;
 }

@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Мак-заказ</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
-  <link rel="stylesheet" href="./styles.css?v=2" />
+  <link rel="stylesheet" href="./styles.css?v=3" />
 </head>
 <body>
   <header class="topbar">
@@ -15,7 +15,10 @@
         <span class="brand-dot">M</span>
         <span class="brand-title">Мак-заказ</span>
       </div>
-      <button id="repeatBtn" class="pill-btn ghost" type="button" hidden>↻ Повтор</button>
+      <div class="topbar-actions">
+        <button id="repeatBtn" class="pill-btn ghost" type="button" hidden>↻ Повтор</button>
+        <button id="openTopupBtn" class="pill-btn accent" type="button">+ Счёт</button>
+      </div>
     </div>
 
     <div class="meter-card">
@@ -80,6 +83,23 @@
     <button id="confirmOrderBtn" class="confirm-btn" type="button">Подтвердить и отправить в бот</button>
   </section>
 
-  <script src="./app.js?v=2"></script>
+  <div id="topupBackdrop" class="backdrop" aria-hidden="true"></div>
+  <section id="topupModal" class="modal" role="dialog" aria-modal="true" aria-label="Пополнение счёта">
+    <div class="modal-head">
+      <h2>Пополнить счёт</h2>
+      <button id="closeTopupBtn" class="icon-close" type="button" aria-label="Закрыть">✕</button>
+    </div>
+    <p class="topup-hint">Тестовое пополнение без реальной оплаты — сразу увеличит лимит заказа.</p>
+    <div class="topup-presets">
+      <button class="topup-chip" type="button" data-amount="50">+50</button>
+      <button class="topup-chip" type="button" data-amount="100">+100</button>
+      <button class="topup-chip" type="button" data-amount="200">+200</button>
+    </div>
+    <label class="topup-label" for="topupInput">Своя сумма</label>
+    <input id="topupInput" class="topup-input" type="number" min="1" max="1000" value="100" />
+    <button id="confirmTopupBtn" class="confirm-btn topup-submit" type="button">Начислить на счёт</button>
+  </section>
+
+  <script src="./app.js?v=3"></script>
 </body>
 </html>

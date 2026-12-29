@@ -318,6 +318,40 @@ document.getElementById("confirmOrderBtn").addEventListener("click", () => {
   tg.close();
 });
 
+const topupModal = document.getElementById("topupModal");
+const topupBackdrop = document.getElementById("topupBackdrop");
+const topupInput = document.getElementById("topupInput");
+
+function openTopup() {
+  topupModal.classList.add("open");
+  topupBackdrop.classList.add("open");
+}
+
+function closeTopup() {
+  topupModal.classList.remove("open");
+  topupBackdrop.classList.remove("open");
+}
+
+document.getElementById("openTopupBtn").addEventListener("click", openTopup);
+document.getElementById("closeTopupBtn").addEventListener("click", closeTopup);
+topupBackdrop.addEventListener("click", closeTopup);
+
+for (const chip of document.querySelectorAll(".topup-chip")) {
+  chip.textContent = `+${chip.dataset.amount} ${CURRENCY}`;
+  chip.addEventListener("click", () => {
+    topupInput.value = chip.dataset.amount;
+    haptic("selection");
+  });
+}
+
+document.getElementById("confirmTopupBtn").addEventListener("click", () => {
+  const amount = Math.floor(Number(topupInput.value));
+  if (!Number.isFinite(amount) || amount <= 0 || amount > 1000) return;
+  haptic("impact");
+  tg.sendData(JSON.stringify({ action: "topup", amount }));
+  tg.close();
+});
+
 const repeatBtn = document.getElementById("repeatBtn");
 if (lastOrderItems.length > 0) {
   repeatBtn.hidden = false;
@@ -360,6 +394,7 @@ sheet.addEventListener("touchend", () => {
 
 closeSheet();
 closeCheckout();
+closeTopup();
 renderChips();
 renderCategories();
 renderMenu();
