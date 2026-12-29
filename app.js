@@ -305,6 +305,23 @@ document.getElementById("openCheckoutBtn").addEventListener("click", openCheckou
 document.getElementById("closeModalBtn").addEventListener("click", closeCheckout);
 modalBackdrop.addEventListener("click", closeCheckout);
 
+function sendPayloadToBot(payloadObj, hintEl) {
+  if (!tg || typeof tg.sendData !== "function") {
+    if (hintEl) hintEl.textContent = "Открой окно через большую кнопку в чате бота.";
+    return false;
+  }
+  try {
+    tg.sendData(JSON.stringify(payloadObj));
+    tg.close();
+    return true;
+  } catch (err) {
+    if (hintEl) {
+      hintEl.textContent = "Не удалось отправить в бот. Открой меню кнопкой внизу чата (не через Menu).";
+    }
+    return false;
+  }
+}
+
 document.getElementById("confirmOrderBtn").addEventListener("click", () => {
   const total = getTotal();
   if (total <= 0 || total > BUDGET_LIMIT) return;
@@ -314,15 +331,16 @@ document.getElementById("confirmOrderBtn").addEventListener("click", () => {
     .map((item) => ({ id: item.id, qty: cart[item.id] }));
 
   haptic("impact");
-  tg.sendData(JSON.stringify({ items }));
-  tg.close();
+  sendPayloadToBot({ items }, null);
 });
 
 const topupModal = document.getElementById("topupModal");
 const topupBackdrop = document.getElementById("topupBackdrop");
 const topupInput = document.getElementById("topupInput");
+const topupHint = document.getElementById("topupHint");
 
 function openTopup() {
+  topupHint.textContent = "Тестовое пополнение без реальной оплаты — сразу увеличит лимит заказа.";
   topupModal.classList.add("open");
   topupBackdrop.classList.add("open");
 }
@@ -346,10 +364,16 @@ for (const chip of document.querySelectorAll(".topup-chip")) {
 
 document.getElementById("confirmTopupBtn").addEventListener("click", () => {
   const amount = Math.floor(Number(topupInput.value));
-  if (!Number.isFinite(amount) || amount <= 0 || amount > 1000) return;
+  if (!Number.isFinite(amount) || amount <= 0 || amount > 1000) {
+    topupHint.textContent = `Укажи сумму от 1 до 1000 ${CURRENCY}.`;
+    haptic("warn");
+    return;
+  }
   haptic("impact");
-  tg.sendData(JSON.stringify({ action: "topup", amount }));
-  tg.close();
+  const ok = sendPayloadToBot({ action: "topup", amount }, topupHint);
+  if (!ok) {
+    topupHint.textContent = `Окно открыто не с клавиатуры бота — в чате напиши /topup ${amount} или нажми кнопку +100 лей.`;
+  }
 });
 
 const repeatBtn = document.getElementById("repeatBtn");
