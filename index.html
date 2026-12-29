@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Мак-заказ</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
-  <link rel="stylesheet" href="./styles.css" />
+  <link rel="stylesheet" href="./styles.css?v=2" />
 </head>
 <body>
   <header class="topbar">
@@ -43,7 +43,6 @@
     </button>
   </div>
 
-  <!-- Шторка категорий и пресетов -->
   <div id="sheetBackdrop" class="backdrop" aria-hidden="true"></div>
   <aside id="sheet" class="sheet" role="dialog" aria-modal="true" aria-label="Категории и пресеты">
     <div class="sheet-handle"></div>
@@ -57,7 +56,6 @@
     </div>
   </aside>
 
-  <!-- Модалка проверки заказа перед отправкой -->
   <div id="modalBackdrop" class="backdrop" aria-hidden="true"></div>
   <section id="checkoutModal" class="modal" role="dialog" aria-modal="true" aria-label="Подтверждение заказа">
     <div class="modal-head">
@@ -82,6 +80,6 @@
     <button id="confirmOrderBtn" class="confirm-btn" type="button">Подтвердить и отправить в бот</button>
   </section>
 
-  <script src="./app.js"></script>
+  <script src="./app.js?v=2"></script>
 </body>
 </html>

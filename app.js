@@ -229,7 +229,6 @@ function changeQty(id, delta) {
   updateUI();
 }
 
-// Smart preset: жадный подбор самых выгодных позиций под бюджет
 document.getElementById("presetSmartBtn").addEventListener("click", () => {
   for (const k of Object.keys(cart)) delete cart[k];
   let remaining = BUDGET_LIMIT;
@@ -245,7 +244,6 @@ document.getElementById("presetSmartBtn").addEventListener("click", () => {
   closeSheet();
 });
 
-// Sheet
 const sheet = document.getElementById("sheet");
 const sheetBackdrop = document.getElementById("sheetBackdrop");
 
@@ -271,7 +269,6 @@ document.getElementById("clearCartBtn").addEventListener("click", () => {
   closeSheet();
 });
 
-// Checkout modal
 const modal = document.getElementById("checkoutModal");
 const modalBackdrop = document.getElementById("modalBackdrop");
 
@@ -321,7 +318,6 @@ document.getElementById("confirmOrderBtn").addEventListener("click", () => {
   tg.close();
 });
 
-// Repeat last order button
 const repeatBtn = document.getElementById("repeatBtn");
 if (lastOrderItems.length > 0) {
   repeatBtn.hidden = false;
@@ -337,7 +333,6 @@ if (lastOrderItems.length > 0) {
   });
 }
 
-// Swipe down to close sheet
 let dragStartY = null;
 let dragDeltaY = 0;
 
@@ -363,6 +358,8 @@ sheet.addEventListener("touchend", () => {
   dragDeltaY = 0;
 });
 
+closeSheet();
+closeCheckout();
 renderChips();
 renderCategories();
 renderMenu();
