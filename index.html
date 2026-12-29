@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Мак-заказ</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
-  <link rel="stylesheet" href="./styles.css?v=5" />
+  <link rel="stylesheet" href="./styles.css?v=6" />
 </head>
 <body>
   <header class="topbar">
@@ -14,7 +14,7 @@
         <span class="brand-dot">M</span>
         <div class="brand-text">
           <span class="brand-title">Мак-заказ</span>
-          <span id="balancePill" class="balance-pill">120 лей</span>
+          <span id="balancePill" class="balance-pill">150 лей</span>
         </div>
       </div>
 
@@ -22,12 +22,13 @@
         <button id="openSheetBtn" class="icon-pill" type="button" title="Категории">☰</button>
         <button id="repeatBtn" class="icon-pill ghost" type="button" hidden>↻</button>
         <button id="openTopupBtn" class="icon-pill accent" type="button">+ Счёт</button>
+        <button id="exitBtn" class="icon-pill subtle" type="button" title="Закрыть и синхронизировать">✕</button>
       </div>
     </div>
 
     <div class="meter-card">
       <div class="meter-top">
-        <span id="budgetLabel" class="meter-label">Осталось: 120 лей</span>
+        <span id="budgetLabel" class="meter-label">Осталось: 150 лей</span>
         <span id="kcalLabel" class="meter-kcal">0 ккал</span>
       </div>
       <div class="meter-track">
@@ -37,6 +38,8 @@
 
     <div id="chipsRow" class="chips-row" aria-label="Быстрые фильтры"></div>
   </header>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
   <main id="menu" class="grid"></main>
 
@@ -95,7 +98,7 @@
       <h2>Пополнить счёт</h2>
       <button id="closeTopupBtn" class="icon-close" type="button" aria-label="Закрыть">✕</button>
     </div>
-    <p id="topupHint" class="topup-hint">Тестовое пополнение без реальной оплаты — сразу увеличит лимит.</p>
+    <p id="topupHint" class="topup-hint">Баланс обновится сразу в окне. В бот отчёт уйдёт при закрытии.</p>
     <div class="topup-presets">
       <button class="topup-chip" type="button" data-amount="50">+50</button>
       <button class="topup-chip" type="button" data-amount="100">+100</button>
@@ -106,6 +109,6 @@
     <button id="confirmTopupBtn" class="confirm-btn topup-submit" type="button">Начислить на счёт</button>
   </section>
 
-  <script src="./app.js?v=5"></script>
+  <script src="./app.js?v=6"></script>
 </body>
 </html>

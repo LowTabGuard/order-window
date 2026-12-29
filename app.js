@@ -4,8 +4,11 @@ tg.expand();
 
 const params = new URLSearchParams(window.location.search);
 const parsedBudget = Number(params.get("budget"));
-const BUDGET_LIMIT = Number.isFinite(parsedBudget) && parsedBudget >= 0 ? parsedBudget : 150;
+let budgetLimit = Number.isFinite(parsedBudget) && parsedBudget >= 0 ? parsedBudget : 150;
 const CURRENCY = params.get("currency") || "лей";
+
+let sessionTopup = 0;
+let payloadSent = false;
 
 let lastOrderItems = [];
 try {
@@ -36,6 +39,17 @@ const MENU = [
 
 const cart = {};
 let activeCategory = "all";
+let toastTimer = null;
+
+function showToast(text) {
+  const toast = document.getElementById("toast");
+  toast.textContent = text;
+  toast.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => {
+    toast.classList.remove("show");
+  }, 2200);
+}
 
 function haptic(type = "selection") {
   try {
@@ -185,13 +199,13 @@ function updateUI() {
   const total = getTotal();
   const kcal = getKcal();
   const count = getCount();
-  const left = BUDGET_LIMIT - total;
+  const left = budgetLimit - total;
 
-  document.getElementById("balancePill").textContent = `${BUDGET_LIMIT} ${CURRENCY}`;
+  document.getElementById("balancePill").textContent = `${budgetLimit} ${CURRENCY}`;
 
   const budgetLabel = document.getElementById("budgetLabel");
   const meterFill = document.getElementById("meterFill");
-  const ratio = BUDGET_LIMIT > 0 ? Math.min(100, (total / BUDGET_LIMIT) * 100) : 100;
+  const ratio = budgetLimit > 0 ? Math.min(100, (total / budgetLimit) * 100) : 100;
 
   meterFill.style.width = `${ratio}%`;
   if (left >= 0) {
@@ -224,7 +238,7 @@ function updateUI() {
 
   if (count === 0) {
     cartCount.textContent = "Корзина пуста";
-    cartSub.textContent = `Лимит: ${BUDGET_LIMIT} ${CURRENCY}`;
+    cartSub.textContent = `Лимит: ${budgetLimit} ${CURRENCY}`;
     checkoutBtn.disabled = true;
     checkoutBtn.textContent = "Чек";
   } else if (left < 0) {
@@ -252,7 +266,7 @@ function changeQty(id, delta) {
 
 document.getElementById("presetSmartBtn").addEventListener("click", () => {
   for (const k of Object.keys(cart)) delete cart[k];
-  let remaining = BUDGET_LIMIT;
+  let remaining = budgetLimit;
   const sorted = [...MENU].sort((a, b) => b.price - a.price);
   for (const item of sorted) {
     while (remaining >= item.price) {
@@ -296,7 +310,7 @@ const modalBackdrop = document.getElementById("modalBackdrop");
 function openCheckout() {
   const total = getTotal();
   const kcal = getKcal();
-  if (total <= 0 || total > BUDGET_LIMIT) return;
+  if (total <= 0 || total > budgetLimit) return;
 
   const list = document.getElementById("receiptList");
   list.innerHTML = "";
@@ -311,7 +325,7 @@ function openCheckout() {
 
   document.getElementById("modalKcal").textContent = `${kcal} ккал`;
   document.getElementById("modalTotal").textContent = `${total} ${CURRENCY}`;
-  document.getElementById("modalLeft").textContent = `${BUDGET_LIMIT - total} ${CURRENCY}`;
+  document.getElementById("modalLeft").textContent = `${budgetLimit - total} ${CURRENCY}`;
 
   modal.classList.add("open");
   modalBackdrop.classList.add("open");
@@ -326,33 +340,33 @@ document.getElementById("openCheckoutBtn").addEventListener("click", openCheckou
 document.getElementById("closeModalBtn").addEventListener("click", closeCheckout);
 modalBackdrop.addEventListener("click", closeCheckout);
 
-function sendPayloadToBot(payloadObj, hintEl) {
-  if (!tg || typeof tg.sendData !== "function") {
-    if (hintEl) hintEl.textContent = "Открой окно через большую кнопку в чате бота.";
-    return false;
+function sendAndClose(payloadObj) {
+  if (payloadSent) return;
+  try {
+    if (tg && typeof tg.sendData === "function") {
+      tg.sendData(JSON.stringify(payloadObj));
+      payloadSent = true;
+    }
+  } catch {
+    // Игнорируем вне контекста web_app_data
   }
   try {
-    tg.sendData(JSON.stringify(payloadObj));
-    tg.close();
-    return true;
+    tg?.close?.();
   } catch {
-    if (hintEl) {
-      hintEl.textContent = "Открой меню кнопкой внизу чата (не через Menu).";
-    }
-    return false;
+    // Игнорируем в браузере
   }
 }
 
 document.getElementById("confirmOrderBtn").addEventListener("click", () => {
   const total = getTotal();
-  if (total <= 0 || total > BUDGET_LIMIT) return;
+  if (total <= 0 || total > budgetLimit) return;
 
   const items = MENU
     .filter((item) => (cart[item.id] || 0) > 0)
     .map((item) => ({ id: item.id, qty: cart[item.id] }));
 
   haptic("impact");
-  sendPayloadToBot({ items }, null);
+  sendAndClose({ items, topup: sessionTopup });
 });
 
 const topupModal = document.getElementById("topupModal");
@@ -361,7 +375,7 @@ const topupInput = document.getElementById("topupInput");
 const topupHint = document.getElementById("topupHint");
 
 function openTopup() {
-  topupHint.textContent = "Тестовое пополнение без реальной оплаты — сразу увеличит лимит.";
+  topupHint.textContent = "Баланс обновится сразу в окне. В бот отчёт уйдёт при закрытии.";
   topupModal.classList.add("open");
   topupBackdrop.classList.add("open");
 }
@@ -390,10 +404,20 @@ document.getElementById("confirmTopupBtn").addEventListener("click", () => {
     haptic("warn");
     return;
   }
+  budgetLimit += amount;
+  sessionTopup += amount;
   haptic("impact");
-  const ok = sendPayloadToBot({ action: "topup", amount }, topupHint);
-  if (!ok) {
-    topupHint.textContent = `Окно открыто не с клавиатуры бота — напиши /topup ${amount}.`;
+  updateUI();
+  closeTopup();
+  showToast(`+${amount} ${CURRENCY} начислено`);
+});
+
+document.getElementById("exitBtn").addEventListener("click", () => {
+  haptic("selection");
+  if (sessionTopup > 0) {
+    sendAndClose({ action: "topup", amount: sessionTopup });
+  } else {
+    try { tg?.close?.(); } catch {}
   }
 });
 
